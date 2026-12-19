@@ -1,4 +1,7 @@
 {
+  "rune.settings.appearance.hideSessionImages.title": "隐藏聊天图片",
+  "rune.settings.appearance.hideSessionImages.description": "在聊天中用占位图代替图片。",
+  "rune.session.imageHidden": "图片已隐藏",
   "command.quickOpen": "打开项目或会话",
   "command.tab.closeSession": "关闭会话标签页",
   "palette.group.projects": "项目",

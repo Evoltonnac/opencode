@@ -456,6 +456,7 @@ pub fn fit(w: f32, h: f32, max_w: f32, max_h: f32) -> (f32, f32) {
 pub fn md_media<S: TimelineHost>(s: &S, session: &str) -> markdown::MdMedia {
     let store = s.media_store();
     markdown::MdMedia {
+        hide_images: s.hide_session_images(),
         store: store.markdown.clone(),
         directory: (!session.is_empty()).then_some(session).or_else(|| s.active_session_id()).and_then(|id| s.session_directory(id)).map(std::rc::Rc::from),
         viewing: store.viewing.as_ref().map(|v| v.id.clone()),
@@ -473,7 +474,10 @@ pub fn markdown_pictures<S: TimelineHost>(p: &Pal, md: rune_kit::Markdown, m: ma
     let pal = *p;
     let (images, favicons) = (m.clone(), m.store.clone());
     let seen = RefCell::new(FxHashMap::<String, usize>::default());
-    md.images(move |src| images.store.read_image(images.directory.as_deref(), src).ok().flatten())
+    md.images(move |src| {
+        if images.hide_images { None }
+        else { images.store.read_image(images.directory.as_deref(), src).ok().flatten() }
+    })
         .missing_image(rune_kit::markdown::MissingImage::AltText)
         .link_favicon_key(favicons.favicon_key())
         .link_favicon(move |url| favicons.favicon(url))
@@ -519,6 +523,14 @@ pub fn markdown_pictures<S: TimelineHost>(p: &Pal, md: rune_kit::Markdown, m: ma
 /// Whether `gallery` shows anything for `files`, without loading them.
 pub fn shows(files: &[Attachment]) -> bool {
     files.iter().any(|f| f.is_image() || f.unavailable().is_some())
+}
+
+pub(crate) fn hidden_tile(p: &Pal, key: &str, w: f32, h: f32) -> El {
+    el().key(format!("{key}-concealed")).size(w, h).radius(bento::RADIUS)
+        .transition(rune::Transition::none())
+        .fill(p.layer2).center().role("img")
+        .label(opencode_i18n::t!("rune.session.imageHidden").to_owned())
+        .child(failed_tile_icon(p))
 }
 
 pub(crate) fn tile_ring(name: &'static str, color: Color) -> El {
@@ -568,6 +580,14 @@ pub fn gallery<S: TimelineHost>(s: &S, p: &Pal, key: &str, files: &[Attachment],
     let images: Vec<&Attachment> = files.iter().filter(|f| shows(std::slice::from_ref(f))).collect();
     if images.is_empty() {
         return None;
+    }
+    if s.hide_session_images() {
+        let tiles = images.into_iter().enumerate().map(|(i, f)| {
+            if f.unavailable().is_some() { unavailable_chip(p, format!("img-{i}"), f) }
+            else { hidden_tile(p, &format!("img-{i}"), 160.0, 88.0) }
+        });
+        let r = row().key(key.to_owned()).w_full().gap(8.0).flex_wrap().pb(8.0).children(tiles);
+        return Some(if end { r.justify_end() } else { r });
     }
     let strip: Arc<[Attachment]> = images.iter().map(|&f| f.clone()).collect();
     let store = s.media_store();

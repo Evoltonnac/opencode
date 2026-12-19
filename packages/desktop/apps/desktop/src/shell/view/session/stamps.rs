@@ -745,6 +745,7 @@ fn session_media_content_stamp(s: &App, shown: &str) -> (u64, u64) {
     };
     let mut h = DefaultHasher::new();
     eff.hash(&mut h);
+    s.settings.hide_session_images.hash(&mut h);
     if eff & MEDIA_FILES != 0 { files_stamp.hash(&mut h); }
     if rich {
         if active_self || store.viewing.is_none() { store.content_stamp().hash(&mut h); }

@@ -1,4 +1,7 @@
 {
+  "rune.settings.appearance.hideSessionImages.title": "Hide chat images",
+  "rune.settings.appearance.hideSessionImages.description": "Show placeholders instead of pictures in chats.",
+  "rune.session.imageHidden": "Image hidden",
   "command.quickOpen": "Open project or session",
   "command.tab.closeSession": "Close session tab",
   "palette.group.projects": "Projects",

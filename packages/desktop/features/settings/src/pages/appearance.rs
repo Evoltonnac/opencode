@@ -234,7 +234,17 @@ const SMOOTH_TIMELINE: PreferenceRow = PreferenceRow::switch(
 .read_host(|host| host.settings().effective_smooth_timeline(host.is_settled_software()))
 .keywords("motion animation pending working queue steer tray delivery");
 
-pub(crate) const PREFERENCES: &[PreferenceRow] = &[COLOR_SCHEME, REDUCE_MOTION, SMOOTH_TIMELINE];
+const HIDE_SESSION_IMAGES: PreferenceRow = PreferenceRow::switch(
+    PreferencePage::Appearance,
+    PreferenceKey::new("settings-hide-session-images", "hide-session-images-switch"),
+    key!("rune.settings.appearance.hideSessionImages.title"),
+    key!("rune.settings.appearance.hideSessionImages.description"),
+    |s| s.hide_session_images,
+    |s, on| s.hide_session_images = on,
+)
+.keywords("hide images privacy blur");
+
+pub(crate) const PREFERENCES: &[PreferenceRow] = &[COLOR_SCHEME, REDUCE_MOTION, SMOOTH_TIMELINE, HIDE_SESSION_IMAGES];
 
 fn pick_text_renderer(s: &mut dyn SettingsHost, id: &str, _tx: &mut Tx) {
     s.set_text_renderer(TextRenderer::parse(Some(id)));
@@ -348,6 +358,7 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
         ),
         preferences::render_row(s, p, &REDUCE_MOTION),
         preferences::render_row(s, p, &SMOOTH_TIMELINE),
+        preferences::render_row(s, p, &HIDE_SESSION_IMAGES),
         (
             "settings-text-renderer",
             setting(

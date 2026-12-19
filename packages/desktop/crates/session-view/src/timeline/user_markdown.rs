@@ -193,7 +193,7 @@ fn memo_aux_with<S: TimelineHost>(
     }
     if has_media {
         let m = s.media_store();
-        (m.markdown.version(), m.viewing.as_ref().map(|v| v.id.as_str())).hash(&mut h);
+        (s.hide_session_images(), m.markdown.version(), m.viewing.as_ref().map(|v| v.id.as_str())).hash(&mut h);
     }
     if scan.has_math() {
         super::row_height::math_row_version_tracked(row_key).hash(&mut h);

@@ -92,6 +92,7 @@ fn thumb<S: TimelineHost>(s: &S, p: &Pal, message: &str, files: &std::sync::Arc<
     let store = s.media_store();
     let key = format!("file-{i}");
     let (w, h) = THUMB;
+    if s.hide_session_images() { return crate::images::hidden_tile(p, &key, w, h); }
     let ring = el().key("ring").absolute(0.0, 0.0).size(w, h).radius(6.0).box_shadow(Pal::ring_in(p.border)).inert().a11y_hidden();
     let tile = el().key(key.clone()).label(f.name.clone()).size(w, h).radius(6.0).fill(p.layer2);
     let inner = match store.image_sized(f, 264.0) {

@@ -300,6 +300,7 @@ pub trait TimelineHost: Sized + 'static {
     fn diagrams(&self) -> &diagram::Diagrams;
     fn diagrams_mut(&mut self) -> &mut diagram::Diagrams;
 
+    fn hide_session_images(&self) -> bool { false }
     fn media_store(&self) -> &images::MediaStore;
     fn media_store_mut(&mut self) -> &mut images::MediaStore;
 

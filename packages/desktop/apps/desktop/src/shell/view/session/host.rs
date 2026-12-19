@@ -352,6 +352,7 @@ impl session_view::TimelineHost for App {
     fn diagrams_mut(&mut self) -> &mut diagram::Diagrams {
         &mut self.timeline_fx.diagram
     }
+    fn hide_session_images(&self) -> bool { self.settings.hide_session_images }
     fn media_store(&self) -> &session_view::images::MediaStore {
         state::media_store(self)
     }
