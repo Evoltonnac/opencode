@@ -1,3 +1,4 @@
+import { OpenAICodexImage } from "../../plugin/provider/openai-codex-image.js"
 export * as ImageGenerateTool from "./image-generate.js"
 
 import path from "path"
@@ -116,9 +117,9 @@ export const Plugin = {
       images: boolean,
     ) {
       const available = yield* models.available(["image"])
+      const configured = configuredModel(yield* config.entries())
+      const pin = configured?.providerID === "openai" && configured.model === OpenAICodexImage.id
       if (!input) {
-        // A configured default is a preference: when it can't serve this call, pick automatically and say so.
-        const configured = configuredModel(yield* config.entries())
         const preferred = configured
           ? available.find((model) => model.providerID === configured.providerID && model.id === configured.model)
           : undefined
@@ -126,8 +127,17 @@ export const Plugin = {
           configured?.variant !== undefined &&
           preferred !== undefined &&
           !preferred.variants.some((variant) => variant.id === configured.variant)
-        if (preferred && !variantMissing && (!images || acceptsImages(preferred)))
+        if (
+          preferred &&
+          !variantMissing &&
+          (!images || acceptsImages(preferred)) &&
+          (!pin || preferred.settings?.baseURL === OpenAICodexImage.baseURL)
+        )
           return { model: preferred, variant: configured?.variant }
+        if (pin)
+          return yield* new ToolFailure({
+            message: "The Codex subscription image model is unavailable. No other provider was used.",
+          })
         const providerID = (yield* ctx.session.get({ sessionID })).model?.providerID
         const model = defaultModel(available, { providerID, images })
         if (!model)
@@ -156,6 +166,15 @@ export const Plugin = {
       if (model === undefined)
         return yield* new ToolFailure({
           message: `Model "${ref.providerID}/${ref.id}" is not an available image model. Use the models tool with type: "image" to see what is available.`,
+        })
+      if (
+        pin &&
+        ref.providerID === "openai" &&
+        ref.id === OpenAICodexImage.id &&
+        model.settings?.baseURL !== OpenAICodexImage.baseURL
+      )
+        return yield* new ToolFailure({
+          message: "The Codex subscription image model is unavailable. No other provider was used.",
         })
       if (ref.variant !== undefined && !model.variants.some((variant) => variant.id === ref.variant))
         return yield* new ToolFailure({
@@ -341,18 +360,21 @@ export const Plugin = {
               // Everything that needs the user or can fail fast happened above; the paid call runs as a background job.
               const run = Effect.gen(function* () {
                 const result = yield* generate
-                  .image({
-                    model: Model.Ref.make({
-                      providerID: model.providerID,
-                      id: model.id,
-                      ...(variant ? { variant } : {}),
-                    }),
-                    prompt: input.prompt,
-                    n: 1,
-                    ...(images ? { images } : {}),
-                    ...(aspect ? { aspect } : {}),
-                    ...(resolution ? { resolution } : {}),
-                  })
+                  .image(
+                    {
+                      model: Model.Ref.make({
+                        providerID: model.providerID,
+                        id: model.id,
+                        ...(variant ? { variant } : {}),
+                      }),
+                      prompt: input.prompt,
+                      n: 1,
+                      ...(images ? { images } : {}),
+                      ...(aspect ? { aspect } : {}),
+                      ...(resolution ? { resolution } : {}),
+                    },
+                    model.providerID === "openai" && model.settings?.baseURL === OpenAICodexImage.baseURL,
+                  )
                   .pipe(
                     Effect.timeoutOrElse({
                       duration: GENERATE_TIMEOUT,

@@ -251,6 +251,17 @@ describe("generate_image", () => {
     }),
   )
 
+  it.live("does not send a pinned subscription request to a paid fallback", () =>
+    Effect.gen(function* () {
+      yield* imageModel("other", "painter")
+      yield* configure({ model: configuredModel("openai", "gpt-image-2") })
+      const { run } = yield* setup()
+      const result = yield* run({ prompt: "no paid fallback" })
+      expect(failure(result)).toContain("No other provider was used")
+      expect(fixture.requests).toEqual([])
+    }),
+  )
+
   it.live("reads input images, asks permission, and saves the result, overwriting an existing file", () =>
     Effect.gen(function* () {
       yield* imageModel("test", "painter", (model) => {
