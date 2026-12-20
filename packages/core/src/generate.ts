@@ -142,7 +142,7 @@ export type Error =
 
 export interface Interface {
   readonly text: (input: TextInput) => Effect.Effect<string, Error>
-  readonly image: (input: ImageRequest) => Effect.Effect<ImageResult, Error>
+  readonly image: (input: ImageRequest, subscriptionOnly?: boolean) => Effect.Effect<ImageResult, Error>
   readonly decisions: (input: DecisionRequest) => Effect.Effect<DecisionResult, Error>
   readonly transcription: (input: TranscriptionRequest) => Effect.Effect<TranscriptionResult, Error>
   /** Succeeds once the provider sends the first audio, so a request it refuses fails here rather than mid-stream. */
@@ -285,10 +285,12 @@ export const layer = Layer.effect(
         ),
       )
 
-    const image = Effect.fn("Generate.image")(function* (input: ImageRequest) {
+    const image = Effect.fn("Generate.image")(function* (input: ImageRequest, subscriptionOnly = false) {
       const model = yield* resolver
-        .resolveImage(input.model)
+        .resolveImage(input.model, subscriptionOnly)
         .pipe(Effect.mapError((error) => resolutionError(input.model, "image", error)))
+      if (!model && subscriptionOnly)
+        return yield* new UnavailableError({ message: "The Codex subscription image route is no longer available." })
       if (!model) return yield* missing(input.model, "image")
       // `ai.image.generate` turns an invalid request into a typed error; building it with `ai.image.request` would throw.
       const response = yield* retryBeforeSecondRequest(
@@ -604,7 +606,7 @@ export const layer = Layer.effect(
 
     return Service.of({
       text: (input) => credentials(runText(input)),
-      image: (input) => credentials(image(input)),
+      image: (input, subscriptionOnly) => credentials(image(input, subscriptionOnly)),
       decisions: (input) => credentials(decisions(input)),
       transcription: (input) => credentials(transcription(input)),
       speech: (input) => credentials(speech(input)),

@@ -50,7 +50,9 @@ pub fn chips<S: ComposerHost>(s: &S, p: &Pal) -> Option<El> {
         let att_key = opencode_kit::prompt::inline_attachment_key(f);
         let active = active_att.as_deref() == Some(att_key.as_str());
         let store = s.media_store();
-        let (w, body) = match store.image_sized(f, 160.0) {
+        let hidden = s.hide_session_images() && f.is_image();
+        let (w, body) = match if hidden { None } else { store.image_sized(f, 160.0) } {
+            None if hidden => (THUMB.0, crate::images::hidden_tile(p, "attachment-thumb", THUMB.0, THUMB.1)),
             Some(img) if !img.is_ready() => (THUMB.0, thumb_flight(att_epoch, &id)),
             Some(img) if img.error().is_none() => {
                 let mut thumb = el().key("attachment-thumb").label(f.name.clone()).size(THUMB.0, THUMB.1).radius(6.0).fill(p.layer2).pixels_fit(img.pixels(), SurfaceFit::Fill);

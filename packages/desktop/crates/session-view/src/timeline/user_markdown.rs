@@ -176,6 +176,7 @@ struct MemoAuxHost<'a> {
     session_dir: &'a dyn Fn() -> Option<&'a str>,
     code_links_version: &'a dyn Fn() -> u64,
     diagram_open_id: &'a dyn Fn() -> Option<u64>,
+    hide_session_images: &'a dyn Fn() -> bool,
     media_store: &'a dyn Fn() -> &'a crate::images::MediaStore,
     block_viewport: &'a dyn Fn() -> f32,
 }
@@ -209,7 +210,8 @@ fn memo_aux_in(
     }
     if has_media {
         let m = (host.media_store)();
-        (m.markdown.version(), m.viewing.as_ref().map(|v| v.id.as_str())).hash(&mut h);
+        ((host.hide_session_images)(), m.markdown.version(), m.viewing.as_ref().map(|v| v.id.as_str()))
+            .hash(&mut h);
     }
     if scan.has_math() {
         super::row_height::math_row_version_tracked(row_key).hash(&mut h);
@@ -241,6 +243,7 @@ fn memo_aux_with<S: TimelineHost>(
             session_dir: &|| s.session_directory(session),
             code_links_version: &|| s.code_links_version(session),
             diagram_open_id: &|| s.diagrams().open_id(),
+            hide_session_images: &|| s.hide_session_images(),
             media_store: &|| s.media_store(),
             block_viewport: &|| block_viewport(s, session),
         },

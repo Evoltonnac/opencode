@@ -483,6 +483,8 @@ pub fn viewer<S: TimelineHost>(s: &S, p: &Pal, cx: &Cx<S>) -> Vec<El> {
     let Some(v) = &s.media_store().viewing else {
         return Vec::new();
     };
+    // The workspace file preview is not a chat attachment.
+    if s.hide_session_images() && !v.id.starts_with("file-md-image:") { return Vec::new(); }
     // The preview fills the overlay layer it's drawn in, so it fits the image to its own box. The
     // shell's `window` row is shorter under a plugin's bottom bar, and a story's stage has none
     // (the image then fitted a made-up 1280 × 820 and ran off the stage). Before the preview

@@ -509,6 +509,16 @@ pub(crate) fn render_gallery<S: TimelineHost>(
         .then_some(session)
         .or_else(|| s.active_session_id());
     let dir = sid.and_then(|id| s.session_directory(id));
+    // The specialized path gallery also handles video and audio; leave those untouched.
+    let visible;
+    let paths = if s.hide_session_images() {
+        visible = paths.iter().filter(|path| !matches!(inline_media_tag(path), Some(MediaTag::Image)))
+            .cloned().collect::<Vec<_>>();
+        if visible.is_empty() { return None; }
+        &visible[..]
+    } else {
+        paths
+    };
     let clips = clip_requests(paths, folders);
     let clip_sources = s.reply_media_sources(session, &clips, cfg.lookup);
     let wire_toggle = |btn: El, fk: String, gk: String, pause_sid: Option<String>| {

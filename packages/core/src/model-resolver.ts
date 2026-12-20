@@ -1,3 +1,4 @@
+import { OpenAICodexImage } from "./plugin/provider/openai-codex-image.js"
 export * as ModelResolver from "./model-resolver.js"
 
 import { makeLocationNode } from "@opencode/util/effect/app-node"
@@ -159,7 +160,7 @@ export interface Interface {
   readonly fallback: () => Effect.Effect<Info | undefined>
   readonly resolveModel: (model: Info, variant?: VariantID) => Effect.Effect<Resolved, Error>
   /** An enabled image model by ref, or undefined when no image model has that ref. */
-  readonly resolveImage: (ref: Ref) => Effect.Effect<ImageModel | undefined, MediaError>
+  readonly resolveImage: (ref: Ref, subscriptionOnly?: boolean) => Effect.Effect<ImageModel | undefined, MediaError>
   /** An enabled video model by ref, or undefined when no video model has that ref. */
   readonly resolveVideo: (ref: Ref) => Effect.Effect<VideoModel | undefined, MediaError>
   /** An enabled decision model by ref, or undefined when no decision model has that ref. */
@@ -665,7 +666,11 @@ export const layer = Layer.effect(
         fetch: Provider.isAISDK(runtimeInfo.package) ? AISDK.requestFetch(runtimeInfo.settings ?? {}) : undefined,
       }
     })
-    const loadMedia = Effect.fnUntraced(function* <K extends MediaModel["kind"]>(ref: Ref, kind: K) {
+    const loadMedia = Effect.fnUntraced(function* <K extends MediaModel["kind"]>(
+      ref: Ref,
+      kind: K,
+      subscriptionOnly = false,
+    ) {
       const found = (yield* models.available([kind])).find(
         (model) => model.providerID === ref.providerID && model.id === ref.id,
       )
@@ -675,6 +680,14 @@ export const layer = Layer.effect(
       // `@opencode/ai` exports no protocol modules, so a protocol without an entrypoint can't be loaded.
       if (info.package?.startsWith("@opencode/ai/protocols/")) return yield* unsupported(info)
       const { provider, credential, runtimeInfo } = yield* prepare(info, ref.variant)
+      // Jobs can outlive a connection change. Recheck immediately before constructing the image client.
+      if (
+        subscriptionOnly &&
+        (info.providerID !== Provider.ID.openai ||
+          runtimeInfo.settings?.baseURL !== OpenAICodexImage.baseURL ||
+          !OpenAICodexImage.subscribed(credential))
+      )
+        return undefined
       // Same no-key rule as chat in `load`.
       const keyless =
         provider?.activation === "enabled" &&
@@ -701,8 +714,8 @@ export const layer = Layer.effect(
       }),
       fallback,
       resolveModel: load,
-      resolveImage: Effect.fn("ModelResolver.resolveImage")(function* (ref) {
-        return yield* loadMedia(ref, "image")
+      resolveImage: Effect.fn("ModelResolver.resolveImage")(function* (ref, subscriptionOnly) {
+        return yield* loadMedia(ref, "image", subscriptionOnly)
       }),
       resolveVideo: Effect.fn("ModelResolver.resolveVideo")(function* (ref) {
         return yield* loadMedia(ref, "video")

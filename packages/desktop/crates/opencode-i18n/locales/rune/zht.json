@@ -1,4 +1,7 @@
 {
+  "rune.settings.appearance.hideSessionImages.title": "隱藏聊天圖片",
+  "rune.settings.appearance.hideSessionImages.description": "在聊天中以預留位置取代圖片。",
+  "rune.session.imageHidden": "圖片已隱藏",
   "command.tab.closeSession": "關閉工作階段分頁",
   "rune.a11y.diff.added": "已新增，第 {{line}} 行：{{code}}",
   "rune.a11y.diff.line": "第 {{line}} 行：{{code}}",

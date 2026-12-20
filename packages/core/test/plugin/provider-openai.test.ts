@@ -99,6 +99,40 @@ const request = Effect.fn(function* (
 })
 
 describe("OpenAIPlugin", () => {
+  it.effect("restores the subscription image model without a public API catalog entry", () =>
+    Effect.gen(function* () {
+      const credentials = yield* Credential.Service
+      const catalog = yield* Provider.Service
+      yield* catalog.transform((editor) =>
+        editor.update(Provider.ID.openai, (provider) => {
+          provider.package = "@opencode/ai/providers/openai"
+        }),
+      )
+      const models = yield* Model.Service
+      yield* credentials.create({
+        integrationID: Integration.ID.make("openai"),
+        value: Credential.OAuth.make({
+          type: "oauth",
+          methodID: Integration.MethodID.make("chatgpt-browser"),
+          access: "fixture",
+          refresh: "fixture",
+          expires: Date.now() + 60_000,
+        }),
+      })
+      yield* addPlugin().pipe(
+        Effect.provideService(ModelsDev.Service, subscriptionCatalog({ current: { "openai-codex": [] } })),
+      )
+      const image = (yield* models.available(["image"])).find((entry) => entry.id === "gpt-image-2")
+      expect(image).toMatchObject({
+        providerID: "openai",
+        type: "image",
+        package: "@opencode/ai/providers/openai/images",
+        settings: { baseURL: "https://chatgpt.com/backend-api/codex" },
+        cost: [],
+      })
+    }),
+  )
+
   it.effect("registers browser and headless ChatGPT OAuth methods", () =>
     Effect.gen(function* () {
       yield* addPlugin()

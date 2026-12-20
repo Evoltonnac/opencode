@@ -755,6 +755,7 @@ fn image_source<'a>(directory: Option<&'a str>, src: &'a str) -> Option<SourceCo
 /// What a reply's markdown needs to show pictures: the store and the session's directory.
 #[derive(Clone)]
 pub struct MdMedia {
+    pub hide_images: bool,
     pub store: Rc<MdStore>,
     pub directory: Option<Rc<str>>,
     /// The image the viewer shows now (its matched id), so its place in the reply holds empty

@@ -25,7 +25,7 @@ pub(crate) fn gallery_for_tool<S: TimelineHost>(
     files: &[Attachment],
     named: &[String],
 ) -> Option<El> {
-    if !s.transcript_media() {
+    if !s.transcript_media() || s.hide_session_images() {
         return gallery(s, p, key, files, false, 0.0, None);
     }
     let images: Vec<&Attachment> = shown_tool_images(files, named)

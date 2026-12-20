@@ -221,6 +221,22 @@ impl Storage {
                     }
                 }
             }
+            // Inherit the old fork's blur preference before the first Rune scene is built.
+            // Hydrate in memory even when localStorage is readable but full.
+            if ls.get_item("opencode-session-image-blur").ok().flatten().as_deref() == Some("1") {
+                let global = rows.entry("opencode.global.dat".into()).or_default();
+                let mut settings = match global.get("rune.settings") {
+                    Some(crate::cache::StateVal::Present(raw)) =>
+                        serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(raw).unwrap_or_default(),
+                    _ => serde_json::Map::new(),
+                };
+                if !settings.contains_key("hideSessionImages") {
+                    settings.insert("hideSessionImages".into(), serde_json::Value::Bool(true));
+                    global.insert("rune.settings".into(), crate::cache::StateVal::Present(
+                        serde_json::Value::Object(settings).to_string().into(),
+                    ));
+                }
+            }
             // v2.5.1 web persisted `settings.v3` at bare `localStorage["settings.v3"]` without a
             // namespace prefix. Seed `opencode.global.dat:settings.v3` once when absent, leaving
             // the bare key intact for rollback.
